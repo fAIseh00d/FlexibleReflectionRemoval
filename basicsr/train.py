@@ -275,12 +275,12 @@ def main():
             current_iter += 1
             if current_iter > total_iters:
                 break
-            # update learning rate
-            model.update_learning_rate(
-                current_iter, warmup_iter=opt['train'].get('warmup_iter', -1))
             # training
             model.feed_data(train_data, is_val=False)
             result_code = model.optimize_parameters(current_iter, tb_logger)
+            # update learning rate (after optimizer.step())
+            model.update_learning_rate(
+                current_iter, warmup_iter=opt['train'].get('warmup_iter', -1))
             # if result_code == -1 and tb_logger:
             #     print('loss explode .. ')
             #     exit(0)

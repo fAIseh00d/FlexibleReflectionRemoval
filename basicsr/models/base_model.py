@@ -51,11 +51,11 @@ class BaseModel():
             rgb2bgr (bool): Whether to save images using rgb2bgr. Default: True
             use_image (bool): Whether to use saved images to compute metrics (PSNR, SSIM), if not, then use data directly from network' output. Default: True
         """
-        # if self.opt['dist']:
-        #     return self.dist_validation(dataloader, current_iter, tb_logger, save_img, rgb2bgr, use_image)
-        # else:
-        return self.nondist_validation(dataloader, current_iter, tb_logger,
-                                    save_img, rgb2bgr, use_image)
+        if self.opt['dist']:
+            return self.dist_validation(dataloader, current_iter, tb_logger, save_img, rgb2bgr, use_image)
+        else:
+            return self.nondist_validation(dataloader, current_iter, tb_logger,
+                                        save_img, rgb2bgr, use_image)
 
     def get_current_log(self):
         return self.log_dict
@@ -69,6 +69,11 @@ class BaseModel():
         """
 
         net = net.to(self.device)
+
+        # Compile model for faster training (PyTorch 2.0+)
+        if hasattr(torch, 'compile') and self.opt.get('compile_model', False):
+            net = torch.compile(net)
+
         if self.opt['dist']:
             find_unused_parameters = self.opt.get('find_unused_parameters',
                                                   False)
@@ -169,7 +174,7 @@ class BaseModel():
             warmup_iter (int)： Warmup iter numbers. -1 for no warmup.
                 Default： -1.
         """
-        if current_iter > 1:
+        if current_iter >= 1:
             for scheduler in self.schedulers:
                 scheduler.step()
         # set up warm-up learning rate

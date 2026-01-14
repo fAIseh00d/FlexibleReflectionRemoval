@@ -7,6 +7,7 @@
 import importlib
 import torch
 import torch.nn.functional as F
+from torch.amp import autocast, GradScaler
 from collections import OrderedDict
 from copy import deepcopy
 from os import path as osp
@@ -370,12 +371,17 @@ class ImageRestorationModel(BaseModel):
     def init_training_settings(self):
         self.net_g.train()
         train_opt = self.opt['train']
-        
+
+        # Initialize mixed precision scaler if enabled
+        self.use_amp = self.opt.get('use_amp', False)
+        if self.use_amp:
+            self.scaler = GradScaler('cuda')
+
         self.vgg = Vgg19(requires_grad=False).to(device=self.device)
         loss_dic = init_loss()
         loss_dic['vgg'] = VGGLoss(self.vgg, self.device)
         self.loss_dic = loss_dic
-    
+
         self.setup_optimizers()
         self.setup_schedulers()
         # self.dift = SDFeaturizer('stabilityai/stable-diffusion-2-1', device=self.device)
@@ -499,67 +505,98 @@ class ImageRestorationModel(BaseModel):
         self.lq = self.origin_lq
 
     def optimize_parameters(self, current_iter, tb_logger):
-        
+
         self.optimizer_g.zero_grad()
 
         if self.opt['train'].get('mixup', False):
             self.mixup_aug()
-        
+
         b, _, _, _ = self.lq.size()
-        
+
         # for i in range(b):
         #     with torch.no_grad():
         #         if self.sim[i].sum() == 0:
         #            img_tensor = (self.lq[i] - 0.5) * 2
-        #            img_tensor1 = (self.gt[i]  - 0.5) * 2         
-            
+        #            img_tensor1 = (self.gt[i]  - 0.5) * 2
+
         #            ft, ft1 = self.dift.forward(img_tensor, img_tensor1,
         #                   prompt='', t=51, up_ft_index=1, ensemble_size=8)
-        
+
         #            _, _, h, w = ft.shape
-        #            ft_flat = ft.view(ft.size(0), ft.size(1), -1) 
+        #            ft_flat = ft.view(ft.size(0), ft.size(1), -1)
         #            ft1_flat = ft1.view(ft1.size(0), ft1.size(1), -1)
         #            similarity = F.cosine_similarity(ft_flat, ft1_flat, dim=1).view(1, 1, h, w)
         #            self.sim[i] = nn.Upsample(size=(224, 224), mode='bilinear')(similarity)[0]
         #            gc.collect()
         #            torch.cuda.empty_cache()
 
-        preds_t, preds_r = self.net_g(torch.cat([self.lq, self.sim], dim=1))
-        
-        self.output = preds_t[-1]
+        # Mixed precision training
+        if self.use_amp:
+            with autocast('cuda'):
+                preds_t, preds_r = self.net_g(torch.cat([self.lq, self.sim], dim=1))
 
-        l_total = 0
-        loss_dict = OrderedDict()
-        
-        loss_t_pixel = self.loss_dic['t_pixel'](preds_t, self.gt)
-        loss_dict['t_pixel'] = loss_t_pixel
-        
-        loss_t_vgg = self.loss_dic['vgg'](preds_t, self.gt) 
-        loss_dict['t_vgg'] = loss_t_vgg
-        
-        loss_t_ssim = self.loss_dic['t_ssim'](preds_t, self.gt)
-        loss_dict['t_ssim'] = loss_t_ssim
-        # loss_feat_align = self.loss_dic['clip_distill'](middle_pred, self.lq)
-        # loss_dict['feat_align'] = loss_feat_align
-        
-        loss_r_pixel = self.loss_dic['r_pixel'](preds_r, self.r_gt)
-        loss_dict['r_pixel'] = loss_r_pixel
-        
-        loss_exclu = self.loss_dic['exclu'](preds_t, preds_r)
-        loss_dict['exclu'] = loss_exclu
+                self.output = preds_t[-1]
 
-        # l_total = 0.01 * loss_t_vgg + loss_t_pixel         
-        # l_total = 0.01 * loss_t_vgg + loss_t_pixel + loss_r_pixel + loss_exclu  + loss_feat_align
-        # else:
-        l_total = 0.01 * loss_t_vgg + loss_t_pixel + loss_r_pixel + loss_exclu + loss_t_ssim
+                l_total = 0
+                loss_dict = OrderedDict()
 
-        l_total = l_total + 0. * sum(p.sum() for p in self.net_g.parameters())
+                loss_t_pixel = self.loss_dic['t_pixel'](preds_t, self.gt)
+                loss_dict['t_pixel'] = loss_t_pixel
 
-        l_total.backward()
-        use_grad_clip = self.opt['train'].get('use_grad_clip', True)
-        if use_grad_clip:
-            torch.nn.utils.clip_grad_norm_(self.net_g.parameters(), 0.01)
-        self.optimizer_g.step()
+                loss_t_vgg = self.loss_dic['vgg'](preds_t, self.gt)
+                loss_dict['t_vgg'] = loss_t_vgg
+
+                loss_t_ssim = self.loss_dic['t_ssim'](preds_t, self.gt)
+                loss_dict['t_ssim'] = loss_t_ssim
+
+                loss_r_pixel = self.loss_dic['r_pixel'](preds_r, self.r_gt)
+                loss_dict['r_pixel'] = loss_r_pixel
+
+                loss_exclu = self.loss_dic['exclu'](preds_t, preds_r)
+                loss_dict['exclu'] = loss_exclu
+
+                l_total = 0.01 * loss_t_vgg + loss_t_pixel + loss_r_pixel + loss_exclu + loss_t_ssim
+                l_total = l_total + 0. * sum(p.sum() for p in self.net_g.parameters())
+
+            # Scale loss and backward
+            self.scaler.scale(l_total).backward()
+            use_grad_clip = self.opt['train'].get('use_grad_clip', True)
+            if use_grad_clip:
+                self.scaler.unscale_(self.optimizer_g)
+                torch.nn.utils.clip_grad_norm_(self.net_g.parameters(), 0.01)
+            self.scaler.step(self.optimizer_g)
+            self.scaler.update()
+        else:
+            preds_t, preds_r = self.net_g(torch.cat([self.lq, self.sim], dim=1))
+
+            self.output = preds_t[-1]
+
+            l_total = 0
+            loss_dict = OrderedDict()
+
+            loss_t_pixel = self.loss_dic['t_pixel'](preds_t, self.gt)
+            loss_dict['t_pixel'] = loss_t_pixel
+
+            loss_t_vgg = self.loss_dic['vgg'](preds_t, self.gt)
+            loss_dict['t_vgg'] = loss_t_vgg
+
+            loss_t_ssim = self.loss_dic['t_ssim'](preds_t, self.gt)
+            loss_dict['t_ssim'] = loss_t_ssim
+
+            loss_r_pixel = self.loss_dic['r_pixel'](preds_r, self.r_gt)
+            loss_dict['r_pixel'] = loss_r_pixel
+
+            loss_exclu = self.loss_dic['exclu'](preds_t, preds_r)
+            loss_dict['exclu'] = loss_exclu
+
+            l_total = 0.01 * loss_t_vgg + loss_t_pixel + loss_r_pixel + loss_exclu + loss_t_ssim
+            l_total = l_total + 0. * sum(p.sum() for p in self.net_g.parameters())
+
+            l_total.backward()
+            use_grad_clip = self.opt['train'].get('use_grad_clip', True)
+            if use_grad_clip:
+                torch.nn.utils.clip_grad_norm_(self.net_g.parameters(), 0.01)
+            self.optimizer_g.step()
 
 
         self.log_dict = self.reduce_loss_dict(loss_dict)

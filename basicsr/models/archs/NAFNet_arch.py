@@ -18,10 +18,12 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint
+from functools import partial
 from basicsr.models.archs.arch_util import LayerNorm2d
 from basicsr.models.archs.local_arch import Local_Base, Detect_Base
 from timm.models.vision_transformer import PatchEmbed, Block, Mlp
-from einops import rearrange
+from einops import rearrange, repeat
 from torch import nn, einsum
 from collections import OrderedDict
 
@@ -427,18 +429,26 @@ class NAFNet(nn.Module):
         ref_mask = (mask == 1).float()
         trans_mask = ((mask != 1) & (mask != 0)).float()
         T_feat = self.crossattn(x, trans_mask)
-        T_feat = self.middle_blks(T_feat)
+
+        # Gradient checkpointing for memory efficiency
+        def run_middle_blks(feat):
+            return self.middle_blks(feat)
+
+        T_feat = checkpoint(run_middle_blks, T_feat, use_reentrant=False)
         R_feat = self.crossattn1(x, ref_mask)
-        R_feat = self.middle_blks(R_feat)
+        R_feat = checkpoint(run_middle_blks, R_feat, use_reentrant=False)
+
+        # Gradient checkpointing for decoder blocks
+        def run_decoder_block(feat, up, enc_skip, decoder):
+            feat = up(feat)
+            feat = feat + enc_skip
+            feat = decoder(feat)
+            return feat
 
         for decoder, up, enc_skip in zip(self.decoders_trans, self.ups, encs[::-1]):
-            T_feat = up(T_feat)
-            T_feat = T_feat + enc_skip
-            T_feat = decoder(T_feat)
-         
-            R_feat = up(R_feat)
-            R_feat = R_feat + enc_skip
-            R_feat = decoder(R_feat)
+            decoder_fn = partial(run_decoder_block, up=up, enc_skip=enc_skip, decoder=decoder)
+            T_feat = checkpoint(decoder_fn, T_feat, use_reentrant=False)
+            R_feat = checkpoint(decoder_fn, R_feat, use_reentrant=False)
 
         # T = self.ending(T_feat) + inp[:, :3, :, :]
         # R = self.ending1(R_feat)
