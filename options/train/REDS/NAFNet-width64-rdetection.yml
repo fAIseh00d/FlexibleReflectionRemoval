@@ -47,9 +47,9 @@ network_g:
 
 # path
 path:
-  pretrain_network_g: /home/chenxiao/NAFNet/experiments/NAFNet-REDS-width64-rdetection/models/net_g_50000.pth
+  pretrain_network_g: experiments/NAFNet-REDS-width64-rdetection/models/net_g_50000.pth
   strict_load_g: true
-  resume_state: /home/chenxiao/NAFNet/experiments/NAFNet-REDS-width64-rdetection/training_states/50000.state
+  resume_state: experiments/NAFNet-REDS-width64-rdetection/training_states/50000.state
   
 # training settings
 train:

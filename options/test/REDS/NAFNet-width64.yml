@@ -47,10 +47,10 @@ network_g:
 
 # path
 path:
-  pretrain_network_g: /home/chenxiao/NAFNet/experiments/NAFNet-REDS-width64-baseline-pairmask-all-Loss1-1-5pos/models/net_g_90000.pth
+  pretrain_network_g: experiments/NAFNet-REDS-width64-baseline-pairmask-all-Loss1-1-5pos/models/net_g_90000.pth
   # pretrain_network_g: ~
   strict_load_g: true
-  # resume_state: /home/chenxiao/NAFNet/experiments/NAFNet-REDS-width64-baseline-pairmask-partialloss-v2-Loss1-0.01-allpos/training_states/90000.state
+  # resume_state: experiments/NAFNet-REDS-width64-baseline-pairmask-partialloss-v2-Loss1-0.01-allpos/training_states/90000.state
   resume_state: ~
   
 # training settings

@@ -1099,10 +1099,10 @@ class FusionDataset(BaseDataset):
 
 
 if __name__ == "__main__":
-#     B_path = '/home/chenxiao/NAFNet/datasets/reflection-dataset/train/VOCdevkit/VOC2012/PNGImages/2007_000039.png'
-#     R_path = '/home/chenxiao/NAFNet/datasets/reflection-dataset/train/VOCdevkit/VOC2012/PNGImages/2007_000256.png'
-#     B_mask_path = '/home/chenxiao/NAFNet/datasets/reflection-dataset/train/VOCdevkit/VOC2012/Sam_masks/2007_000027.npy'
-    ds = DSRDataset('/home/chenxiao/NAFNet/datasets/reflection-dataset')
+#     B_path = os.path.join(os.path.dirname(__file__), '..', '..', 'datasets', 'reflection-dataset', 'train', 'VOCdevkit', 'VOC2012', 'PNGImages', '2007_000039.png')
+#     R_path = os.path.join(os.path.dirname(__file__), '..', '..', 'datasets', 'reflection-dataset', 'train', 'VOCdevkit', 'VOC2012', 'PNGImages', '2007_000256.png')
+#     B_mask_path = os.path.join(os.path.dirname(__file__), '..', '..', 'datasets', 'reflection-dataset', 'train', 'VOCdevkit', 'VOC2012', 'Sam_masks', '2007_000027.npy')
+    ds = DSRDataset(os.path.join(os.path.dirname(__file__), '..', '..', 'datasets', 'reflection-dataset'))
 #     t_img = Image.open(B_path).convert('RGB')
 #     r_img = Image.open(R_path).convert('RGB')
 #     sam_mask = Image.fromarray(np.array(np.load(B_mask_path)))
@@ -1110,15 +1110,15 @@ if __name__ == "__main__":
     syn_model = ReflectionSynthesis()
     efficient_sam_vits_model = build_efficient_sam_vits()
 
-    # file_list = glob('/home/chenxiao/NAFNet/datasets/reflection-dataset/train/VOCdevkit/VOC2012/PNGImages/*g')
-    file_list = ['/home/chenxiao/NAFNet/datasets/reflection-dataset/train/VOCdevkit/VOC2012/PNGImages/2007_000032.png', '/home/chenxiao/NAFNet/datasets/reflection-dataset/train/VOCdevkit/VOC2012/PNGImages/2007_000323.png']
+    # file_list = glob(os.path.join(os.path.dirname(__file__), '..', '..', 'datasets', 'reflection-dataset', 'train', 'VOCdevkit', 'VOC2012', 'PNGImages', '*g'))
+    file_list = [os.path.join(os.path.dirname(__file__), '..', '..', 'datasets', 'reflection-dataset', 'train', 'VOCdevkit', 'VOC2012', 'PNGImages', '2007_000032.png'), os.path.join(os.path.dirname(__file__), '..', '..', 'datasets', 'reflection-dataset', 'train', 'VOCdevkit', 'VOC2012', 'PNGImages', '2007_000323.png')]
     len_list = len(file_list)
     for f in file_list:
         t_img = Image.open(f).convert('RGB')
         remaining_files = [file for file in file_list if file != f]
         random_file = random.choice(remaining_files)
         r_img = Image.open(random_file).convert('RGB')
-        mask = Image.open('/home/chenxiao/NAFNet/datasets/reflection-dataset/train/VOCdevkit/VOC2012/SegmentationObject/2007_000323.png').convert('RGB')
+        mask = Image.open(os.path.join(os.path.dirname(__file__), '..', '..', 'datasets', 'reflection-dataset', 'train', 'VOCdevkit', 'VOC2012', 'SegmentationObject', '2007_000323.png')).convert('RGB')
         mask = mask.resize((224, 224), resample=Image.NEAREST)  # 使用 BICUBIC 插值算法进行缩放
 
         print(f"Image size: {mask.size}")
@@ -1152,14 +1152,14 @@ if __name__ == "__main__":
         # print(np.unique(save_mask, return_counts=True))
         timestep = str(time.time())
         
-        Image.fromarray(save_M).save(os.path.join('/home/chenxiao/NAFNet', timestep +'m.jpg'))
-        Image.fromarray(save_B).save(os.path.join('/home/chenxiao/NAFNet', timestep +'b.jpg'))
-        Image.fromarray(save_R).save(os.path.join('/home/chenxiao/NAFNet', timestep +'r.jpg'))
-        Image.fromarray(save_mask).save(os.path.join('/home/chenxiao/NAFNet', timestep +'mask.jpg'))
+        Image.fromarray(save_M).save(os.path.join(os.path.dirname(__file__), '..', '..', timestep +'m.jpg'))
+        Image.fromarray(save_B).save(os.path.join(os.path.dirname(__file__), '..', '..', timestep +'b.jpg'))
+        Image.fromarray(save_R).save(os.path.join(os.path.dirname(__file__), '..', '..', timestep +'r.jpg'))
+        Image.fromarray(save_mask).save(os.path.join(os.path.dirname(__file__), '..', '..', timestep +'mask.jpg'))
 
         break
-        # Image.fromarray((r_sammask).astype(np.uint8)).save(os.path.join('/home/chenxiao/NAFNet/datasets/reflection-dataset/train/voc_syn/rsam_mask', timestep +'.jpg'))
-        # np.save(os.path.join('/home/chenxiao/NAFNet/datasets/reflection-dataset/train/voc_syn/rsam_mask', timestep +'.npy'), r_sammask.astype(np.uint8))
+        # Image.fromarray((r_sammask).astype(np.uint8)).save(os.path.join(os.path.dirname(__file__), '..', '..', 'datasets', 'reflection-dataset', 'train', 'voc_syn', 'rsam_mask', timestep +'.jpg'))
+        # np.save(os.path.join(os.path.dirname(__file__), '..', '..', 'datasets', 'reflection-dataset', 'train', 'voc_syn', 'rsam_mask', timestep +'.npy'), r_sammask.astype(np.uint8))
 
         
         # utils.save_image(B, timestep +'transmission.jpg')

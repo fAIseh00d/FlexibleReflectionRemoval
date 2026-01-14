@@ -552,7 +552,7 @@ class CRIS(nn.Module):
     def __init__(self):
         super().__init__()
         # Vision & Text Encoder
-        clip_model = torch.jit.load("/home/chenxiao/NAFNet/RN50.pt",
+        clip_model = torch.jit.load(os.path.join(os.path.dirname(__file__), '..', '..', '..', 'RN50.pt'),
                                     map_location="cpu").eval()
         self.backbone = build_model(clip_model.state_dict()).float()
         # Multi-Modal FPN

@@ -111,12 +111,12 @@ def create_train_val_dataloader(opt, logger):
             #     dist=opt['dist'],
             #     sampler=train_sampler,
             #     seed=opt['manual_seed'])
-            datadir = '/data1/chenxiao/NAFNet/datasets/reflection-dataset'
+            datadir = os.path.join(os.path.dirname(__file__), '..', 'datasets', 'reflection-dataset')
             datadir_vocsyn = os.path.join(datadir, 'train/VOCdevkit/VOC2012/JPEGImages')
             datadir_real = os.path.join(datadir, 'train/real')
             datadir_nature = os.path.join(datadir, 'train/nature')
             
-            # train_dataset = datasets.DSRDataset(datadir_syn, read_fns('/home/chenxiao/NAFNet/basicsr/data/VOC2012_224_train_png.txt'), enable_transforms=True)
+            # train_dataset = datasets.DSRDataset(datadir_syn, read_fns(os.path.join(os.path.dirname(__file__), 'data', 'VOC2012_224_train_png.txt')), enable_transforms=True)
             train_dataset = datasets.DSRDataset(datadir_vocsyn, enable_transforms=True)
 
             train_dataset_real = datasets.DSRTestDataset(datadir_real, enable_transforms=True, if_align=True, test_flag=False)
@@ -146,7 +146,7 @@ def create_train_val_dataloader(opt, logger):
             test_loaders = []
             
             val_set = datasets.DSRTestDataset(os.path.join(datadir, f'test/real20_420'),
-                                            fns=read_fns('/data1/chenxiao/NAFNet/basicsr/data/real_test.txt'), if_align=True, test_flag=True)
+                                            fns=read_fns(os.path.join(os.path.dirname(__file__), 'data', 'real_test.txt')), if_align=True, test_flag=True)
             val_loader = datasets.DataLoader(val_set, batch_size=1, shuffle=False, num_workers=8, pin_memory=True)
             test_loaders.append(val_loader)
 
@@ -340,7 +340,7 @@ def main():
 
 if __name__ == '__main__':
     import os
-    # img_path = '/data1/chenxiao/NAFNet/datasets/reflection-dataset/test/SIR2/PostcardDataset/allPairMask/003.png'
+    # img_path = os.path.join(os.path.dirname(__file__), '..', 'datasets', 'reflection-dataset', 'test', 'SIR2', 'PostcardDataset', 'allPairMask', '003.png')
 
     # from PIL import Image
     # import numpy as np
@@ -353,7 +353,7 @@ if __name__ == '__main__':
     # # # print(img_array.shape)
     # new_img = Image.fromarray(img_array)
     # new_img.save(img_path)
-    # new_img.save('/data1/chenxiao/NAFNet/datasets/reflection-dataset/test/SIR2/PostcardDataset/allPairMask/003_1.png')
+    # new_img.save(os.path.join(os.path.dirname(__file__), '..', 'datasets', 'reflection-dataset', 'test', 'SIR2', 'PostcardDataset', 'allPairMask', '003_1.png'))
 
     os.environ['GRPC_POLL_STRATEGY']='epoll1'
     main()

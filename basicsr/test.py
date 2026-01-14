@@ -32,13 +32,13 @@ def main():
     logger.info(get_env_info())
     logger.info(dict2str(opt))
     
-    datadir = '/home/chenxiao/NAFNet/datasets/reflection-dataset'
+    datadir = os.path.join(os.path.dirname(__file__), '..', 'datasets', 'reflection-dataset')
 
     # create test dataset and dataloader
     test_loaders = []
     testset_name = []
     # test_set_real20 = datasets.DSRTestDataset(os.path.join(datadir, f'test/real20_420'),
-    #                                         fns=read_fns('/home/chenxiao/NAFNet/basicsr/data/real_test.txt'), if_align=True)
+    #                                         fns=read_fns(os.path.join(os.path.dirname(__file__), 'data', 'real_test.txt')), if_align=True)
     # test_loader_real20 = datasets.DataLoader(test_set_real20, batch_size=1, shuffle=False, num_workers=8, pin_memory=True)
     # test_loaders.append(test_loader_real20)
     # testset_name.append('real20')

@@ -203,7 +203,7 @@ class clip_distillLoss(nn.Module):
     def __init__(self):
         super(clip_distillLoss, self).__init__()
         self.loss = nn.L1Loss()
-        self.model, self.preprocess = longclip.load("/home/chenxiao/NAFNet/longclip-L.pt", device="cuda:6")
+        self.model, self.preprocess = longclip.load(os.path.join(os.path.dirname(__file__), '..', '..', 'longclip-L.pt'), device="cuda:6")
 
     def forward(self, predict_middle, lq_img):
         with torch.no_grad():
@@ -214,7 +214,7 @@ class clip_distillLoss(nn.Module):
 # class ti_alignLoss(nn.Module):
 #     def __init__(self):
 #         super(ti_alignLoss, self).__init__()
-#         self.model, self.preprocess = clip.load("/home/chenxiao/NAFNet/longclip-L.pt", device="cuda:6")
+#         self.model, self.preprocess = clip.load(os.path.join(os.path.dirname(__file__), '..', '..', 'longclip-L.pt'), device="cuda:6")
 #         means = [0.48145466, 0.4578275, 0.40821073]
 #         stds = [0.26862954, 0.26130258, 0.27577711]   
 #         self.means = torch.tensor(means).reshape(1, 3, 1, 1)
@@ -775,9 +775,9 @@ class ImageRestorationModel(BaseModel):
 
 if __name__ == "__main__":
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model, preprocess = clip.load("/home/chenxiao/NAFNet/RN50.pt", device=device)
+    model, preprocess = clip.load(os.path.join(os.path.dirname(__file__), '..', '..', 'RN50.pt'), device=device)
 
-    image = preprocess(Image.open("/home/chenxiao/NAFNet/CLIP/CLIP.png")).unsqueeze(0).to(device)
+    image = preprocess(Image.open(os.path.join(os.path.dirname(__file__), '..', '..', 'CLIP', 'CLIP.png'))).unsqueeze(0).to(device)
     text = clip.tokenize(["a diagram", "a dog", "a cat"]).to(device)
  
     with torch.no_grad():

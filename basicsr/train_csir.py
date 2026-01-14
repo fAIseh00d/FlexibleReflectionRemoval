@@ -102,14 +102,14 @@ def create_train_val_dataloader(opt, logger):
     for phase, dataset_opt in opt['datasets'].items():
         if phase == 'train':
             dataset_enlarge_ratio = dataset_opt.get('dataset_enlarge_ratio', 1)
-            datadir = '/home/chenxiao/eccv24_reflection_removal/datasets/reflection-dataset'
+            datadir = os.path.join(os.path.dirname(__file__), '..', 'datasets', 'reflection-dataset')
             # datadir_syn = os.path.join(datadir, 'train/VOCdevkit/VOC2012/PNGImages')
             datadir_syn = '/data0/coco/train2017'
             datadir_real = os.path.join(datadir, 'train/real')
             datadir_nature = os.path.join(datadir, 'train/nature')
 
-            train_dataset = datasets.CoCoDataset(datadir_syn, read_fns('/home/chenxiao/NAFNet/basicsr/data/coco_train_png.txt'), enable_transforms=True)            
-            # train_dataset = datasets.DSRDataset(datadir_syn, read_fns('/home/chenxiao/NAFNet/basicsr/data/VOC2012_224_train_png.txt'), enable_transforms=True)
+            train_dataset = datasets.CoCoDataset(datadir_syn, read_fns(os.path.join(os.path.dirname(__file__), 'data', 'coco_train_png.txt')), enable_transforms=True)
+            # train_dataset = datasets.DSRDataset(datadir_syn, read_fns(os.path.join(os.path.dirname(__file__), 'data', 'VOC2012_224_train_png.txt')), enable_transforms=True)
             train_dataset_real = datasets.DSRTestDataset(datadir_real, enable_transforms=True, if_align=True)
             train_dataset_nature = datasets.DSRTestDataset(datadir_nature, enable_transforms=True, if_align=True)
 
@@ -137,7 +137,7 @@ def create_train_val_dataloader(opt, logger):
             test_loaders = []
             
             val_set = datasets.DSRTestDataset(os.path.join(datadir, f'test/real20_420'),
-                                            fns=read_fns('/home/chenxiao/NAFNet/basicsr/data/real_test.txt'), if_align=True)
+                                            fns=read_fns(os.path.join(os.path.dirname(__file__), 'data', 'real_test.txt')), if_align=True)
             val_loader = datasets.DataLoader(val_set, batch_size=1, shuffle=False, num_workers=8, pin_memory=True)
             test_loaders.append(val_loader)
 

@@ -10,3 +10,8 @@ basicsr.egg-info
 ./messy/*
 ./tb_logger/*
 ./basicsr.egg-info/*
+.venv
+datasets
+experiments
+logs
+tb_logger

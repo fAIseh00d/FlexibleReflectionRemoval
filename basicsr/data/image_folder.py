@@ -57,5 +57,5 @@ def default_loader(path):
     return Image.open(path).convert('RGB')
 
 if __name__ == '__main__':
-    t = read_fns_clean("/home/chenxiao/eccv24_reflection_removal/datasets/reflection-dataset/test/SIR2/WildSceneDataset/reflection_captions/034.txt")
+    t = read_fns_clean(os.path.join(os.path.dirname(__file__), '..', '..', 'datasets', 'reflection-dataset', 'test', 'SIR2', 'WildSceneDataset', 'reflection_captions', '034.txt'))
     print(t)
