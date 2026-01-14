@@ -27,6 +27,26 @@ from einops import rearrange, repeat
 from torch import nn, einsum
 from collections import OrderedDict
 
+
+def ICNR(tensor, initializer=nn.init.kaiming_normal_, upscale_factor=2):
+    """
+    ICNR initializer for checkerboard artifact free sub-pixel convolution.
+    
+    Initializes conv weights so that PixelShuffle output resembles 
+    nearest-neighbor upsampling at initialization, eliminating 
+    checkerboard/diagonal artifacts.
+    
+    Reference: https://arxiv.org/abs/1707.02937
+    """
+    upscale_factor_squared = upscale_factor * upscale_factor
+    assert tensor.shape[0] % upscale_factor_squared == 0, \
+        f"Out channels ({tensor.shape[0]}) must be divisible by upscale_factor^2 ({upscale_factor_squared})"
+    
+    sub_kernel = torch.empty(tensor.shape[0] // upscale_factor_squared, *tensor.shape[1:])
+    sub_kernel = initializer(sub_kernel)
+    return sub_kernel.repeat_interleave(upscale_factor_squared, dim=0)
+
+
 class SimpleGate(nn.Module):
     def forward(self, x):
         x1, x2 = x.chunk(2, dim=1)
@@ -390,9 +410,12 @@ class NAFNet(nn.Module):
         #     )
 
         for num in dec_blk_nums:
+            # Create conv with ICNR initialization for checkerboard-free upsampling
+            up_conv = nn.Conv2d(chan, chan * 2, 1, bias=False)
+            up_conv.weight.data.copy_(ICNR(up_conv.weight.data, nn.init.kaiming_normal_, upscale_factor=2))
             self.ups.append(
                 nn.Sequential(
-                    nn.Conv2d(chan, chan * 2, 1, bias=False),
+                    up_conv,
                     nn.PixelShuffle(2)
                 )
             )
